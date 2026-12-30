@@ -130,10 +130,10 @@ Modifier GetModifier(const QString &name) {
 			image.invertPixels();
 		});
 		modifiers.insert("flip_horizontal", [](QImage &image) {
-			image = image.mirrored(true, false);
+			image = image.flipped(Qt::Horizontal);
 		});
 		modifiers.insert("flip_vertical", [](QImage &image) {
-			image = image.mirrored(false, true);
+			image = image.flipped(Qt::Vertical);
 		});
 		modifiers.insert("rotate_cw", [](QImage &image) {
 			image = std::move(image).transformed(QTransform().rotate(90));
