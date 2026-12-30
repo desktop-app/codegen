@@ -6,7 +6,6 @@
 //
 #include "codegen/emoji/data_read.h"
 
-#include "base/qt/qt_string_view.h"
 #include "codegen/emoji/data.h"
 #include "codegen/emoji/data_old.h"
 
@@ -27,12 +26,12 @@ template <typename Value>
 using ReadResult = std::pair<std::optional<Value>, QStringView>;
 
 [[nodiscard]] QStringView Skip(QStringView data, int endIndex) {
-	return (endIndex >= 0) ? base::StringViewMid(data, endIndex + 1) : QStringView();
+	return (endIndex >= 0) ? data.mid(endIndex + 1) : QStringView();
 }
 
 [[nodiscard]] ReadResult<QString> ReadString(QStringView data) {
 	const auto endIndex = data.indexOf(',');
-	auto parse = base::StringViewMid(data, 0, endIndex);
+	auto parse = data.mid(0, endIndex);
 	const auto start = parse.indexOf('"');
 	const auto end = parse.indexOf('"', start + 1);
 	if (start >= 0
@@ -40,14 +39,14 @@ using ReadResult = std::pair<std::optional<Value>, QStringView>;
 		return { std::nullopt, parse };
 	}
 	auto result = (start >= 0 && end > start)
-		? base::StringViewMid(parse, start + 1, end - start - 1).toString()
+		? parse.mid(start + 1, end - start - 1).toString()
 		: QString();
 	return { std::move(result), Skip(data, endIndex) };
 }
 
 [[nodiscard]] ReadResult<Line> ReadLine(QStringView data) {
 	const auto endIndex = data.indexOf('\n');
-	auto parse = base::StringViewMid(data, 0, endIndex);
+	auto parse = data.mid(0, endIndex);
 	auto result = Line();
 	while (true) {
 		auto [string, updated] = ReadString(parse);
@@ -68,7 +67,7 @@ using ReadResult = std::pair<std::optional<Value>, QStringView>;
 	const auto endIndex1 = data.indexOf(u"\n\n");
 	const auto endIndex2 = data.indexOf(u"\r\n\r\n");
 	const auto endIndex = (endIndex1 >= 0) ? endIndex1 : endIndex2;
-	auto parse = base::StringViewMid(data, 0, endIndex);
+	auto parse = data.mid(0, endIndex);
 	auto result = Part();
 	while (true) {
 		auto [line, updated] = ReadLine(parse);
@@ -91,7 +90,7 @@ using ReadResult = std::pair<std::optional<Value>, QStringView>;
 	const auto endIndex = (endIndex1 >= 0 && endIndex2 >= 0)
 		? std::min(endIndex1, endIndex2)
 		: std::max(endIndex1, endIndex2);
-	auto parse = base::StringViewMid(data, 0, endIndex);
+	auto parse = data.mid(0, endIndex);
 	auto result = Section();
 	while (true) {
 		auto [part, updated] = ReadPart(parse);
@@ -121,8 +120,7 @@ using ReadResult = std::pair<std::optional<Value>, QStringView>;
 	while (true) {
 		auto [section, updated] = ReadSection(parse);
 		if (!section) {
-			const auto line = base::StringViewMid(
-				QStringView(bytes),
+			const auto line = QStringView(bytes).mid(
 				0,
 				updated.data() - bytes.constData()).count(QChar('\n')) + 1;
 			logDataError()
